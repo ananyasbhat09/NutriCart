@@ -2,6 +2,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import NutriAI from "../components/NutriAI";
 
 import Hero from "../components/Hero";
 import NutritionPanel from "../components/NutritionPanel";
@@ -110,6 +111,8 @@ export default function Home() {
           <RecipeSuggestions product={selectedProduct} />
         </div>
       )}
+      {/*AI Chatbot*/}
+      <NutriAI />
     </div>
   );
 }

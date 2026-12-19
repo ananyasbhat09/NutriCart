@@ -4,6 +4,9 @@
 import { useCart } from "../app/context/CreateContext";
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { onAuthStateChanged, signOut } from "firebase/auth";
+import { auth } from "../lib/firebase";
 
 import {
   ShoppingCart,
@@ -20,10 +23,38 @@ export default function Navbar({
 }) {
   const { theme, setTheme } = useCart();
   const [userName, setUserName] = useState("");
+  const router = useRouter();
 
+  // Check Firebase login status
   useEffect(() => {
-    setUserName(localStorage.getItem("nutricartUser") || "");
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        const name =
+          user.displayName || user.email.split("@")[0];
+
+        setUserName(name);
+        localStorage.setItem("nutricartUser", name);
+      } else {
+        setUserName("");
+        localStorage.removeItem("nutricartUser");
+      }
+    });
+
+    return () => unsubscribe();
   }, []);
+
+  // Firebase logout
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      localStorage.removeItem("nutricartUser");
+      setUserName("");
+      router.push("/");
+    } catch (error) {
+      console.error("Logout error:", error);
+      alert("Unable to logout. Please try again.");
+    }
+  };
 
   return (
     <nav className="navbar">
@@ -36,12 +67,14 @@ export default function Navbar({
           Nutri<span className="text-green-500">Cart</span>
         </h1>
       </Link>
+
       <div className="flex items-center gap-4 font-semibold">
-  <Link href="/">Home</Link>
-  <Link href="/products">Products</Link>
-  <Link href="/nutrition">Nutrition</Link>
-  <Link href="/recipes">Recipes</Link>
-</div>
+        <Link href="/">Home</Link>
+        <Link href="/products">Products</Link>
+        <Link href="/nutrition">Nutrition</Link>
+        <Link href="/recipes">Recipes</Link>
+      </div>
+
       <div className="search-box">
         <Search size={18} />
 
@@ -61,10 +94,7 @@ export default function Navbar({
             </span>
 
             <button
-              onClick={() => {
-                localStorage.removeItem("nutricartUser");
-                setUserName("");
-              }}
+              onClick={handleLogout}
               className="text-red-500 font-semibold hover:text-red-700"
             >
               Logout
